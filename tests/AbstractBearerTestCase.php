@@ -7,7 +7,7 @@ namespace bizley\tests;
 use PHPUnit\Framework\TestCase;
 use yii\base\Controller;
 
-abstract class AbstractWebTestCase extends TestCase
+abstract class AbstractBearerTestCase extends TestCase
 {
     /**
      * @return array<mixed>

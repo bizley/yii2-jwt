@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace bizley\tests\standard;
 
 use bizley\jwt;
-use bizley\tests\AbstractWebTestCase;
+use bizley\tests\AbstractBearerTestCase;
 use bizley\tests\ConsecutiveCalls;
 use bizley\tests\stubs;
 use Lcobucci\Clock\SystemClock;
@@ -24,7 +24,7 @@ use yii\web;
 #[CoversClass(jwt\JwtHttpBearerAuth::class)]
 #[CoversClass(jwt\Jwt::class)]
 #[CoversClass(jwt\JwtTools::class)]
-class BearerTest extends AbstractWebTestCase
+class BearerTest extends AbstractBearerTestCase
 {
     protected function setUp(): void
     {
