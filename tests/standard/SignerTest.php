@@ -19,19 +19,17 @@ use yii\base\InvalidConfigException;
 #[Attributes\CoversClass(JwtTools::class)]
 class SignerTest extends TestCase
 {
+    /**
+     * @param array<string, mixed> $config
+     */
     public function getJwt(array $config = []): Jwt
     {
-        /** @var Jwt $jwt */
-        $jwt = \Yii::createObject(
-            \array_merge(
-                ['class' => Jwt::class],
-                $config
-            )
-        );
-
-        return $jwt;
+        return \Yii::createObject(Jwt::class, [$config]);
     }
 
+    /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
     public static function providerForSigners(): iterable
     {
         yield 'Direct signer provided' => [
@@ -215,6 +213,9 @@ class SignerTest extends TestCase
         ];
     }
 
+    /**
+     * @param array<string, mixed> $config
+     */
     #[Attributes\DataProvider('providerForSigners')]
     #[Attributes\Test]
     public function parseTokenWithSignature(array $config, string $algorithm): void

@@ -6,8 +6,10 @@ namespace bizley\tests\toolset;
 
 use bizley\jwt\Jwt;
 use bizley\jwt\JwtTools;
+use Lcobucci\JWT\Signer;
 use Lcobucci\JWT\Signer\Hmac\Sha256;
 use Lcobucci\JWT\Signer\InvalidKeyProvided;
+use Lcobucci\JWT\Signer\Key;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Validation\Constraint\SignedWith;
 use PHPUnit\Framework\Attributes;
@@ -18,19 +20,17 @@ use yii\base\InvalidConfigException;
 #[Attributes\CoversClass(JwtTools::class)]
 class SignerTest extends TestCase
 {
+    /**
+     * @param array<string, mixed> $config
+     */
     public function getJwt(array $config = []): JwtTools
     {
-        /** @var JwtTools $jwt */
-        $jwt = \Yii::createObject(
-            array_merge(
-                ['class' => JwtTools::class],
-                $config
-            )
-        );
-
-        return $jwt;
+        return \Yii::createObject(JwtTools::class, [$config]);
     }
 
+    /**
+     * @return iterable<string, array{string|Signer, string|array<string, string>|Key, string|null, string}>
+     */
     public static function providerForSigners(): iterable
     {
         yield 'Direct signer provided' => [
@@ -152,11 +152,15 @@ class SignerTest extends TestCase
         ];
     }
 
+    /**
+     * @param string|array<string, string>|Key $signingKey
+     * @param string|array<string, string>|null $verifyingKey
+     */
     #[Attributes\DataProvider('providerForSigners')]
     #[Attributes\Test]
     public function parseTokenWithSignature(
-        string|object $signer,
-        string|array|object $signingKey,
+        string|Signer $signer,
+        string|array|Key $signingKey,
         string|array|null $verifyingKey,
         string $algorithm
     ): void {

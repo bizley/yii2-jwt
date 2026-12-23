@@ -1,0 +1,41 @@
+includes:
+    - vendor/phpstan/phpstan-phpunit/extension.neon
+    - vendor/mspirkov/yii2-phpstan/extension.neon
+
+parameters:
+    level: max
+
+    paths:
+        - src
+        - tests
+
+    bootstrapFiles:
+        - vendor/yiisoft/yii2/Yii.php
+
+    mspirkovYii2:
+        enableAllRules: false
+        enableValidationRules: true
+        applicationConfigs:
+            -
+                paths:
+                    - tests
+                files:
+                    - tests/config/web.php
+            -
+                paths:
+                    - tests/standard
+                files:
+                    - tests/config/web.php
+                    - tests/config/standard.php
+            -
+                paths:
+                    - tests/toolset
+                files:
+                    - tests/config/web.php
+                    - tests/config/toolset.php
+        yiiAppTypes:
+            -
+                paths:
+                    - tests
+                type: yii\web\Application
+                nullable: false

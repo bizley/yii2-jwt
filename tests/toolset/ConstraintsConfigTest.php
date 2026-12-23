@@ -18,6 +18,9 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(JwtTools::class)]
 class ConstraintsConfigTest extends TestCase
 {
+    /**
+     * @param array<Constraint|array<mixed>>|\Closure|null $validationConstraints
+     */
     private function getJwt(array|\Closure|null $validationConstraints): JwtTools
     {
         /** @var JwtTools $jwt */
