@@ -118,6 +118,9 @@ class JwtToolsTest extends TestCase
         $jwt->assert($token);
     }
 
+    /**
+     * @return iterable<string, array{mixed, string}>
+     */
     public static function providerForInvalidKey(): iterable
     {
         yield 'object' => [new \stdClass(), 'Invalid key configuration!'];
@@ -135,10 +138,12 @@ class JwtToolsTest extends TestCase
 
     #[Attributes\DataProvider('providerForInvalidKey')]
     #[Attributes\Test]
-    public function invalidKey($key, string $message): void
+    public function invalidKey(mixed $key, string $message): void
     {
         $this->expectExceptionMessage($message);
         \Yii::setAlias('@emptyString', '');
+        // keys of invalid types are passed on purpose to check that they are rejected at runtime
+        // @phpstan-ignore argument.type
         (new JwtTools())->buildKey($key);
     }
 
@@ -185,6 +190,9 @@ class JwtToolsTest extends TestCase
         self::assertNotEmpty($jwt->getParser());
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
     public static function providerForWrongKeyNames(): iterable
     {
         yield '@' => ['_@bizley/tests/data/rs256.key'];
@@ -205,6 +213,9 @@ class JwtToolsTest extends TestCase
         self::assertSame($key, $jwt->getConfiguration()->signingKey()->contents());
     }
 
+    /**
+     * @return iterable<string, array{string|array<string, string>}>
+     */
     public static function providerForRightKeyNames(): iterable
     {
         yield '@' => ['@bizley/tests/data/rs256.key'];
@@ -215,6 +226,9 @@ class JwtToolsTest extends TestCase
         yield 'file://' => ['file://' . __DIR__ . '/../data/rs256.key'];
     }
 
+    /**
+     * @param string|array<string, string> $key
+     */
     #[Attributes\DataProvider('providerForRightKeyNames')]
     #[Attributes\Test]
     public function rightFileKeyNameStartingCharacters(string|array $key): void
@@ -283,6 +297,9 @@ cOJPB1eW2ny/UXZfeLwheuQfkr5grlke4Z0JiNd86CJ9NOnNIbMDl2PSj7cjMDQ=
         );
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
     public static function providerForSignerSignatureConverter(): iterable
     {
         yield Jwt::ES256 => [Jwt::ES256];
@@ -316,6 +333,9 @@ cOJPB1eW2ny/UXZfeLwheuQfkr5grlke4Z0JiNd86CJ9NOnNIbMDl2PSj7cjMDQ=
         }
     }
 
+    /**
+     * @return iterable<string, array{array<mixed>, class-string<BaseJwt\Signer>}>
+     */
     public static function providerForSignerConfigurationArrays(): iterable
     {
         yield 'type with params' => [[BaseJwt\Signer\Hmac\Sha384::class], BaseJwt\Signer\Hmac\Sha384::class];
@@ -323,6 +343,10 @@ cOJPB1eW2ny/UXZfeLwheuQfkr5grlke4Z0JiNd86CJ9NOnNIbMDl2PSj7cjMDQ=
         yield 'ECDSA' => [[BaseJwt\Signer\Ecdsa\Sha256::class], BaseJwt\Signer\Ecdsa\Sha256::class];
     }
 
+    /**
+     * @param array<mixed> $config
+     * @param class-string<BaseJwt\Signer> $expectedClass
+     */
     #[Attributes\DataProvider('providerForSignerConfigurationArrays')]
     #[Attributes\Test]
     public function signerFromConfigurationArray(array $config, string $expectedClass): void
@@ -344,6 +368,8 @@ cOJPB1eW2ny/UXZfeLwheuQfkr5grlke4Z0JiNd86CJ9NOnNIbMDl2PSj7cjMDQ=
     {
         $this->expectException(InvalidConfigException::class);
         $this->expectExceptionMessage('Invalid signer ID!');
+        // a signer of an invalid type is passed on purpose to check that it is rejected at runtime
+        // @phpstan-ignore argument.type
         $this->getJwt()->buildSigner(1);
     }
 
@@ -373,12 +399,15 @@ cOJPB1eW2ny/UXZfeLwheuQfkr5grlke4Z0JiNd86CJ9NOnNIbMDl2PSj7cjMDQ=
             )
             ->toString();
 
-        return \json_decode(
+        $payload = \json_decode(
             \base64_decode(\strtr(\explode('.', $token)[1], '-_', '+/')),
             true,
             512,
             \JSON_THROW_ON_ERROR
-        )['iat'];
+        );
+        self::assertIsArray($payload);
+
+        return $payload['iat'];
     }
 
     #[Attributes\Test]
@@ -387,12 +416,18 @@ cOJPB1eW2ny/UXZfeLwheuQfkr5grlke4Z0JiNd86CJ9NOnNIbMDl2PSj7cjMDQ=
         self::assertSame(1704110400.5, $this->issuedAtFromToken($this->getJwt()));
     }
 
+    /**
+     * @return iterable<string, array{BaseJwt\ClaimsFormatter|array<string, mixed>}>
+     */
     public static function providerForClaimsFormatterConfig(): iterable
     {
         yield 'instance' => [BaseJwt\Encoding\ChainedFormatter::withUnixTimestampDates()];
         yield 'configuration array' => [['class' => BaseJwt\Encoding\UnixTimestampDates::class]];
     }
 
+    /**
+     * @param BaseJwt\ClaimsFormatter|array<string, mixed> $formatter
+     */
     #[Attributes\DataProvider('providerForClaimsFormatterConfig')]
     #[Attributes\Test]
     public function configuredClaimsFormatter(BaseJwt\ClaimsFormatter|array $formatter): void

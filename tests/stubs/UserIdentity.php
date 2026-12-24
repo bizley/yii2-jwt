@@ -14,35 +14,30 @@ class UserIdentity extends Component implements IdentityInterface
 
     /**
      * @param int|string $id
-     * @return UserIdentity|IdentityInterface
      */
-    public static function findIdentity($id)
+    public static function findIdentity($id): ?self
     {
         if ($id !== 'test') {
             return null;
         }
 
-        return new static();
+        return new self();
     }
 
     /**
      * @param mixed $token
      * @param null $type
-     * @return UserIdentity|IdentityInterface
      */
-    public static function findIdentityByAccessToken($token, $type = null)
+    public static function findIdentityByAccessToken($token, $type = null): ?self
     {
         if (static::$token !== $token) {
             return null;
         }
 
-        return new static();
+        return new self();
     }
 
-    /**
-     * @return int|string
-     */
-    public function getId()
+    public function getId(): string
     {
         return 'test';
     }

@@ -8,7 +8,7 @@ use bizley\jwt\Jwt;
 
 class JwtStub extends Jwt
 {
-    public function __construct($config = [])
+    public function __construct()
     {
     }
 }

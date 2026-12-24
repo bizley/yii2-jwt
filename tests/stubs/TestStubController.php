@@ -14,7 +14,7 @@ class TestStubController extends Controller
         return [
             'authenticator' => [
                 'class' => JwtHttpBearerAuth::class,
-                'pattern' => null,
+                'pattern' => '',
             ],
         ];
     }

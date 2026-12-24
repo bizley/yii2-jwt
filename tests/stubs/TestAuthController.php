@@ -9,6 +9,9 @@ use yii\rest\Controller;
 
 class TestAuthController extends Controller
 {
+    /**
+     * @var array{auth?: mixed, throwException?: bool}
+     */
     public array $filterConfig = [];
 
     public function behaviors(): array
@@ -23,6 +26,9 @@ class TestAuthController extends Controller
 
     public function actionFiltered(): ?string
     {
-        return \Yii::$app->user->id;
+        /** @var string|null $id */
+        $id = \Yii::$app->user->id;
+
+        return $id;
     }
 }

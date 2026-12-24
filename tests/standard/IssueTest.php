@@ -23,6 +23,9 @@ class IssueTest extends TestCase
     private const CURRENT_SECRET = 'current-secret-current-secret-current-secret';
     private const PREVIOUS_SECRET = 'previous-secret-previous-secret-previous-secret';
 
+    /**
+     * @param array<string, mixed> $config
+     */
     private function getJwt(array $config = []): Jwt
     {
         return new Jwt(
@@ -36,11 +39,16 @@ class IssueTest extends TestCase
         );
     }
 
+    /**
+     * @return array<mixed>
+     */
     private function getPayload(string $token): array
     {
         $parts = \explode('.', $token);
+        $payload = \json_decode(\base64_decode(\strtr($parts[1], '-_', '+/')), true, 512, \JSON_THROW_ON_ERROR);
+        self::assertIsArray($payload);
 
-        return \json_decode(\base64_decode(\strtr($parts[1], '-_', '+/')), true, 512, \JSON_THROW_ON_ERROR);
+        return $payload;
     }
 
     #[Attributes\Test]
@@ -86,6 +94,9 @@ class IssueTest extends TestCase
         self::assertEquals($now->modify('+1 day'), $token->claims()->get('exp'));
     }
 
+    /**
+     * @return iterable<string, array{string|\DateInterval}>
+     */
     public static function providerForTokenLifetime(): iterable
     {
         yield 'ISO 8601 string' => ['PT1H'];
@@ -103,6 +114,9 @@ class IssueTest extends TestCase
         self::assertEquals($now->modify('+1 hour'), $token->claims()->get('exp'));
     }
 
+    /**
+     * @return iterable<string, array{string|int}>
+     */
     public static function providerForInvalidTokenLifetime(): iterable
     {
         yield 'invalid string' => ['5 minutes'];
@@ -173,6 +187,10 @@ class IssueTest extends TestCase
         self::assertInstanceOf(SignedWith::class, $constraint);
     }
 
+    /**
+     * @param non-empty-string $secret
+     * @return non-empty-string
+     */
     private function tokenSignedWith(Jwt $jwt, string $secret): string
     {
         return $jwt->getBuilder()->getToken(
@@ -181,6 +199,9 @@ class IssueTest extends TestCase
         )->toString();
     }
 
+    /**
+     * @return iterable<string, array{string|\DateTimeImmutable}>
+     */
     public static function providerForValidUntil(): iterable
     {
         yield 'string' => ['2024-01-10 00:00:00 UTC'];
@@ -268,6 +289,9 @@ class IssueTest extends TestCase
         self::assertTrue($jwt->getValidator()->validate($jwt->parse($newToken), $constraint));
     }
 
+    /**
+     * @return iterable<string, array{mixed, string}>
+     */
     public static function providerForInvalidPreviousKeys(): iterable
     {
         $message = 'Previous verifying key must be an array with "key" and "validUntil" elements!';

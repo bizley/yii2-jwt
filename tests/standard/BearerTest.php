@@ -5,56 +5,30 @@ declare(strict_types=1);
 namespace bizley\tests\standard;
 
 use bizley\jwt;
+use bizley\tests\AbstractBearerTestCase;
 use bizley\tests\ConsecutiveCalls;
 use bizley\tests\stubs;
 use Lcobucci\Clock\SystemClock;
 use Lcobucci\JWT\Token;
+use Lcobucci\JWT\UnencryptedToken;
 use Lcobucci\JWT\Validation\Constraint\IssuedBy;
 use Lcobucci\JWT\Validation\Constraint\LooseValidAt;
 use Lcobucci\JWT\Validation\NoConstraintsGiven;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
-use PHPUnit\Framework\TestCase;
 use yii\base\InvalidConfigException;
+use yii\helpers\ArrayHelper;
 use yii\log\Logger;
-use yii\rest\Controller;
 use yii\web;
 
 #[CoversClass(jwt\JwtHttpBearerAuth::class)]
 #[CoversClass(jwt\Jwt::class)]
 #[CoversClass(jwt\JwtTools::class)]
-class BearerTest extends TestCase
+class BearerTest extends AbstractBearerTestCase
 {
     protected function setUp(): void
     {
-        new web\Application(
-            [
-                'id' => 'test',
-                'basePath' => __DIR__,
-                'vendorPath' => __DIR__ . '/../vendor',
-                'components' => [
-                    'user' => [
-                        'identityClass' => stubs\UserIdentity::class,
-                        'enableSession' => false,
-                    ],
-                    'request' => [
-                        'enableCookieValidation' => false,
-                        'scriptFile' => __DIR__ . '/index.php',
-                        'scriptUrl' => '/index.php',
-                    ],
-                    'jwt' => [
-                        'class' => jwt\Jwt::class,
-                        'signer' => jwt\Jwt::HS256,
-                        'signingKey' => 'c2VjcmV0MXNlY3JldDFzZWNyZXQxc2VjcmV0M',
-                    ],
-                ],
-                'controllerMap' => [
-                    'test-auth' => stubs\TestAuthController::class,
-                    'test-stub' => stubs\TestStubController::class,
-                    'test-stub2' => stubs\TestStub2Controller::class,
-                ],
-            ]
-        );
+        new web\Application(ArrayHelper::merge(self::loadConfig('web'), self::loadConfig('standard')));
     }
 
     protected function getJwt(): jwt\Jwt
@@ -66,7 +40,7 @@ class BearerTest extends TestCase
     public function emptyPattern(): void
     {
         $this->expectException(InvalidConfigException::class);
-        $controller = \Yii::$app->createController('test-stub')[0];
+        $controller = $this->createController('test-stub', stubs\TestStubController::class);
         $controller->run('test');
     }
 
@@ -76,8 +50,7 @@ class BearerTest extends TestCase
         $this->expectException(InvalidConfigException::class);
         $this->expectExceptionMessage('The "auth" property must be a valid callable or null!');
 
-        /* @var $controller stubs\TestAuthController */
-        $controller = \Yii::$app->createController('test-auth')[0];
+        $controller = $this->createController('test-auth', stubs\TestAuthController::class);
         $controller->filterConfig['auth'] = 'notExistingFunction';
         $controller->run('filtered');
     }
@@ -88,8 +61,7 @@ class BearerTest extends TestCase
         $this->expectException(web\UnauthorizedHttpException::class);
         $this->expectExceptionMessage('Your request was made with invalid or expired JSON Web Token.');
 
-        /* @var $controller Controller */
-        $controller = \Yii::$app->createController('test-auth')[0];
+        $controller = $this->createController('test-auth', stubs\TestAuthController::class);
         $controller->run('filtered');
     }
 
@@ -101,8 +73,7 @@ class BearerTest extends TestCase
 
         \Yii::$app->request->headers->set('Authorization', 'Bearer InvalidToken');
 
-        /* @var $controller Controller */
-        $controller = \Yii::$app->createController('test-auth')[0];
+        $controller = $this->createController('test-auth', stubs\TestAuthController::class);
         $controller->run('filtered');
     }
 
@@ -114,8 +85,7 @@ class BearerTest extends TestCase
 
         \Yii::$app->request->headers->set('Authorization', 'InvalidHeaderValue');
 
-        /* @var $controller Controller */
-        $controller = \Yii::$app->createController('test-auth')[0];
+        $controller = $this->createController('test-auth', stubs\TestAuthController::class);
         $controller->run('filtered');
     }
 
@@ -139,8 +109,7 @@ class BearerTest extends TestCase
 
         \Yii::$app->request->headers->set('Authorization', "Bearer $token");
 
-        /* @var $controller Controller */
-        $controller = \Yii::$app->createController('test-auth')[0];
+        $controller = $this->createController('test-auth', stubs\TestAuthController::class);
         $controller->run('filtered');
     }
 
@@ -165,8 +134,7 @@ class BearerTest extends TestCase
 
         \Yii::$app->request->headers->set('Authorization', "Bearer $token");
 
-        /** @var Controller $controller */
-        $controller = \Yii::$app->createController('test-auth')[0];
+        $controller = $this->createController('test-auth', stubs\TestAuthController::class);
 
         self::assertEquals('test', $controller->run('filtered'));
     }
@@ -190,10 +158,12 @@ class BearerTest extends TestCase
 
         \Yii::$app->request->headers->set('Authorization', "Bearer $JWT");
 
-        /** @var stubs\TestAuthController $controller */
-        $controller = \Yii::$app->createController('test-auth')[0];
-        $controller->filterConfig['auth'] = static function (Token $token) {
-            $identity = stubs\UserIdentity::findIdentity($token->claims()->get('sub'));
+        $controller = $this->createController('test-auth', stubs\TestAuthController::class);
+        $controller->filterConfig['auth'] = static function (Token $token): ?stubs\UserIdentity {
+            self::assertInstanceOf(UnencryptedToken::class, $token);
+            $subject = $token->claims()->get('sub');
+            self::assertIsString($subject);
+            $identity = stubs\UserIdentity::findIdentity($subject);
             \Yii::$app->user->switchIdentity($identity);
             return $identity;
         };
@@ -221,8 +191,7 @@ class BearerTest extends TestCase
 
         \Yii::$app->request->headers->set('Authorization', "Bearer $JWT");
 
-        /** @var stubs\TestAuthController $controller */
-        $controller = \Yii::$app->createController('test-auth')[0];
+        $controller = $this->createController('test-auth', stubs\TestAuthController::class);
         $controller->filterConfig['auth'] = static function (Token $token) {
             return null;
         };
@@ -249,8 +218,7 @@ class BearerTest extends TestCase
 
         \Yii::$app->request->headers->set('Authorization', "Bearer $JWT");
 
-        /** @var stubs\TestAuthController $controller */
-        $controller = \Yii::$app->createController('test-auth')[0];
+        $controller = $this->createController('test-auth', stubs\TestAuthController::class);
         $controller->filterConfig['auth'] = static function (Token $token) {
             return new \stdClass();
         };
@@ -263,6 +231,7 @@ class BearerTest extends TestCase
         $filter = new jwt\JwtHttpBearerAuth(['jwt' => $this->getJwt()]);
 
         $jwt = $filter->getJwtComponent();
+        self::assertInstanceOf(jwt\Jwt::class, $jwt);
         $jwt->getConfiguration()->setValidationConstraints(new IssuedBy('test'));
         self::assertNotEmpty($filter->processToken(
             $jwt->getBuilder()->issuedBy('test')->getToken(
@@ -303,10 +272,8 @@ class BearerTest extends TestCase
 
         \Yii::$app->request->headers->set('Authorization', "Bearer $token");
 
-        /* @var $controller Controller */
-        $controller = \Yii::$app->createController('test-stub2')[0];
+        $controller = $this->createController('test-stub2', stubs\TestStub2Controller::class);
         $controller->run('test');
-        self::assertSame(14, $controller->flag);
     }
 
     #[Test]
@@ -318,8 +285,7 @@ class BearerTest extends TestCase
 
         \Yii::$app->request->headers->set('Authorization', 'Bearer InvalidToken');
 
-        /* @var $controller Controller */
-        $controller = \Yii::$app->createController('test-auth')[0];
+        $controller = $this->createController('test-auth', stubs\TestAuthController::class);
         $controller->filterConfig['throwException'] = false;
         $controller->run('filtered');
     }

@@ -39,7 +39,7 @@ jobs:
         run: composer update --prefer-dist --no-interaction --no-progress --optimize-autoloader
 
       - name: PHPStan tests
-        run: sh phpstan.sh
+        run: composer phpstan
 
   Infection:
     name: PHP ${{ matrix.php }}
@@ -78,6 +78,11 @@ jobs:
       - name: Remove security advisories for EOL PHP
         if: matrix.php == '8.1'
         run: composer remove --dev roave/security-advisories --no-update --no-interaction
+
+      # The fix is only in lcobucci/jwt 5.6.2+, which requires PHP 8.2+, so Composer blocks every version available for 8.1
+      - name: Ignore lcobucci/jwt advisory without a fix for EOL PHP
+        if: matrix.php == '8.1'
+        run: composer config --json audit.ignore '["GHSA-g3gx-p6xp-9gxq"]'
 
       - name: Install dependencies
         run: composer update --prefer-dist --no-interaction --no-progress --optimize-autoloader

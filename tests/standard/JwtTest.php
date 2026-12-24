@@ -131,6 +131,9 @@ class JwtTest extends TestCase
         $jwt->assert($token);
     }
 
+    /**
+     * @return iterable<string, array{mixed, string}>
+     */
     public static function providerForInvalidKey(): iterable
     {
         yield 'object' => [new \stdClass(), 'Invalid key configuration!'];
@@ -152,7 +155,7 @@ class JwtTest extends TestCase
 
     #[Attributes\DataProvider('providerForInvalidKey')]
     #[Attributes\Test]
-    public function invalidKey($key, string $message): void
+    public function invalidKey(mixed $key, string $message): void
     {
         $this->expectExceptionMessage($message);
         \Yii::setAlias('@emptyString', '');
@@ -316,11 +319,13 @@ class JwtTest extends TestCase
     public function methodsVisibility(): void
     {
         $jwt = $this->getJwt();
-        self::assertNotEmpty($jwt->getConfiguration());
         self::assertNotEmpty($jwt->getBuilder());
         self::assertNotEmpty($jwt->getParser());
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
     public static function providerForWrongKeyNames(): iterable
     {
         yield '@' => ['_@bizley/tests/data/rs256.key'];
@@ -341,6 +346,9 @@ class JwtTest extends TestCase
         self::assertSame($key, $jwt->getConfiguration()->signingKey()->contents());
     }
 
+    /**
+     * @return iterable<string, array{string|array<string, string>}>
+     */
     public static function providerForRightKeyNames(): iterable
     {
         yield '@' => ['@bizley/tests/data/rs256.key'];
@@ -351,6 +359,9 @@ class JwtTest extends TestCase
         yield 'file://' => ['file://' . __DIR__ . '/../data/rs256.key'];
     }
 
+    /**
+     * @param string|array<string, string> $key
+     */
     #[Attributes\DataProvider('providerForRightKeyNames')]
     #[Attributes\Test]
     public function rightFileKeyNameStartingCharacters(string|array $key): void
@@ -419,6 +430,9 @@ cOJPB1eW2ny/UXZfeLwheuQfkr5grlke4Z0JiNd86CJ9NOnNIbMDl2PSj7cjMDQ=
         );
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
     public static function providerForSignerSignatureConverter(): iterable
     {
         yield Jwt::ES256 => [Jwt::ES256];
