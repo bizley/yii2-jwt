@@ -6,6 +6,9 @@ on:
     branches:
       - "master"
 
+permissions:
+  contents: read
+
 jobs:
   PHPStan:
     runs-on: ubuntu-latest
